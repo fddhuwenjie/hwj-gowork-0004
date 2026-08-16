@@ -113,7 +113,7 @@ func (s *MemoryStore) ListPendingSamples(river string) []model.Bottle {
 	defer s.mu.RUnlock()
 	var result []model.Bottle
 	for _, b := range s.bottles {
-		if b.SampleInfo != nil && b.SampleInfo.River == river {
+		if b.Status == model.StatusSampled && b.SampleInfo != nil && b.SampleInfo.River == river {
 			result = append(result, cloneBottle(b))
 		}
 	}
