@@ -101,7 +101,7 @@ func (s *Service) HandoverBottle(bottleID, handedOverBy, receivedBy string, hand
 	if handedOverAt.IsZero() {
 		handedOverAt = s.clock.Now()
 	}
-	if handedOverAt.Before(bottle.AssignedAt) {
+	if bottle.SampleInfo != nil && handedOverAt.Before(bottle.SampleInfo.SampledAt) {
 		return model.Bottle{}, ErrHandoverTimeTooEarly
 	}
 
