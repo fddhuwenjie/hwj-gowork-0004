@@ -363,3 +363,39 @@ func TestGetBottleCopiesHandoverInfo(t *testing.T) {
 		t.Fatalf("stored handover info was changed through query result: %+v", second.HandoverInfo)
 	}
 }
+
+// TestHandoverBottleReturnValueDoesNotPolluteStorage 复现返回值污染存储的问题：
+// 通过交接接口拿到返回对象后，直接修改其接收人，不应连带篡改服务中已保存的交接记录，
+// 否则后续查询会看到未经更新接口写入的内容。
+func TestHandoverBottleReturnValueDoesNotPolluteStorage(t *testing.T) {
+	now := time.Date(2024, 2, 1, 9, 30, 0, 0, time.UTC)
+	svc, memStore := setupTestService(now)
+	createTestBatch(t, svc, "B001", "BTL001")
+	if _, err := svc.AssignBottle("BTL001", "张三"); err != nil {
+		t.Fatalf("AssignBottle failed: %v", err)
+	}
+	if _, err := svc.RegisterSample("BTL001", "长江", "李四", now.Add(time.Hour)); err != nil {
+		t.Fatalf("RegisterSample failed: %v", err)
+	}
+
+	// 交接入库，返回对象中记录接收人=王五
+	handedOver, err := svc.HandoverBottle("BTL001", "李四", "王五", now.Add(2*time.Hour))
+	if err != nil {
+		t.Fatalf("HandoverBottle failed: %v", err)
+	}
+	if handedOver.HandoverInfo == nil {
+		t.Fatal("handover info missing on returned bottle")
+	}
+
+	// 模拟调用方直接修改返回对象里的接收人（未经更新接口写入）
+	handedOver.HandoverInfo.ReceivedBy = "篡改接收人"
+
+	// 后续查询：存储中的交接记录必须仍是王五，未被返回值污染
+	stored, ok := memStore.GetBottle("BTL001")
+	if !ok || stored.HandoverInfo == nil {
+		t.Fatal("handed-over bottle not found in store")
+	}
+	if stored.HandoverInfo.ReceivedBy != "王五" {
+		t.Fatalf("stored handover record polluted by return value: %+v", stored.HandoverInfo)
+	}
+}
