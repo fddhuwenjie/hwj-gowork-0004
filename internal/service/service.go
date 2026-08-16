@@ -72,6 +72,10 @@ func (s *Service) RegisterSample(bottleID, river, sampler string, sampledAt time
 	if sampledAt.IsZero() {
 		sampledAt = s.clock.Now()
 	}
+	// 采样时间不能早于领用时间，避免出现先采样后领用的时间倒置。
+	if sampledAt.Before(bottle.AssignedAt) {
+		return model.Bottle{}, ErrSampleTimeTooEarly
+	}
 	bottle.Status = model.StatusSampled
 	bottle.SampleInfo = &model.SampleInfo{
 		River:     river,
