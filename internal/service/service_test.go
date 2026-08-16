@@ -338,3 +338,28 @@ func TestHandoverBottle_TimeBeforeSampleRejected(t *testing.T) {
 		t.Fatalf("HandoverBottle error = %v, want %v", err, ErrHandoverTimeTooEarly)
 	}
 }
+
+func TestGetBottleCopiesHandoverInfo(t *testing.T) {
+	now := time.Date(2024, 2, 1, 9, 30, 0, 0, time.UTC)
+	svc, memStore := setupTestService(now)
+	createTestBatch(t, svc, "B001", "BTL001")
+	if _, err := svc.AssignBottle("BTL001", "张三"); err != nil {
+		t.Fatalf("AssignBottle failed: %v", err)
+	}
+	if _, err := svc.RegisterSample("BTL001", "长江", "李四", now.Add(time.Hour)); err != nil {
+		t.Fatalf("RegisterSample failed: %v", err)
+	}
+	if _, err := svc.HandoverBottle("BTL001", "李四", "王五", now.Add(2*time.Hour)); err != nil {
+		t.Fatalf("HandoverBottle failed: %v", err)
+	}
+
+	first, ok := memStore.GetBottle("BTL001")
+	if !ok || first.HandoverInfo == nil {
+		t.Fatal("handed-over bottle not found")
+	}
+	first.HandoverInfo.ReceivedBy = "篡改接收人"
+	second, _ := memStore.GetBottle("BTL001")
+	if second.HandoverInfo.ReceivedBy != "王五" {
+		t.Fatalf("stored handover info was changed through query result: %+v", second.HandoverInfo)
+	}
+}
