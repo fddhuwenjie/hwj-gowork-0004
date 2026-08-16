@@ -126,5 +126,9 @@ func cloneBottle(bottle model.Bottle) model.Bottle {
 		sampleInfo := *bottle.SampleInfo
 		bottle.SampleInfo = &sampleInfo
 	}
+	if bottle.HandoverInfo != nil {
+		handoverInfo := *bottle.HandoverInfo
+		bottle.HandoverInfo = &handoverInfo
+	}
 	return bottle
 }
