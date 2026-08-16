@@ -101,7 +101,8 @@ func (s *Service) HandoverBottle(bottleID, handedOverBy, receivedBy string, hand
 	if handedOverAt.IsZero() {
 		handedOverAt = s.clock.Now()
 	}
-	if handedOverAt.Before(bottle.AssignedAt) {
+	// 交接时间不得早于实际采样时间，否则交接记录会发生在样品采集之前。
+	if handedOverAt.Before(bottle.SampleInfo.SampledAt) {
 		return model.Bottle{}, ErrHandoverTimeTooEarly
 	}
 

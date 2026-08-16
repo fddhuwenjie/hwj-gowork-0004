@@ -333,8 +333,32 @@ func TestHandoverBottle_TimeBeforeSampleRejected(t *testing.T) {
 		t.Fatalf("RegisterSample failed: %v", err)
 	}
 
+	// 交接时间晚于领用时间(now)但早于采样时间(now+2h)，应被拒绝，
+	// 否则交接记录会发生在样品采集之前。
 	_, err := svc.HandoverBottle("BTL001", "李四", "王五", now.Add(time.Hour))
 	if !errors.Is(err, ErrHandoverTimeTooEarly) {
 		t.Fatalf("HandoverBottle error = %v, want %v", err, ErrHandoverTimeTooEarly)
+	}
+}
+
+func TestHandoverBottle_TimeEqualsSampleAccepted(t *testing.T) {
+	now := time.Date(2024, 2, 1, 9, 30, 0, 0, time.UTC)
+	svc, _ := setupTestService(now)
+	createTestBatch(t, svc, "B001", "BTL001")
+	if _, err := svc.AssignBottle("BTL001", "张三"); err != nil {
+		t.Fatalf("AssignBottle failed: %v", err)
+	}
+	sampleTime := now.Add(2 * time.Hour)
+	if _, err := svc.RegisterSample("BTL001", "长江", "李四", sampleTime); err != nil {
+		t.Fatalf("RegisterSample failed: %v", err)
+	}
+
+	// 交接时间恰好等于采样时间，属于边界（不早于采样时间），应允许交接。
+	bottle, err := svc.HandoverBottle("BTL001", "李四", "王五", sampleTime)
+	if err != nil {
+		t.Fatalf("HandoverBottle failed: %v", err)
+	}
+	if bottle.Status != model.StatusHandedOver {
+		t.Errorf("status = %v, want %v", bottle.Status, model.StatusHandedOver)
 	}
 }
