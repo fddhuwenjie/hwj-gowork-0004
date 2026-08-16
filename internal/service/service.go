@@ -72,6 +72,9 @@ func (s *Service) RegisterSample(bottleID, river, sampler string, sampledAt time
 	if sampledAt.IsZero() {
 		sampledAt = s.clock.Now()
 	}
+	if sampledAt.Before(bottle.AssignedAt) {
+		return model.Bottle{}, ErrSampleTimeTooEarly
+	}
 	bottle.Status = model.StatusSampled
 	bottle.SampleInfo = &model.SampleInfo{
 		River:     river,
