@@ -44,7 +44,12 @@ func (s *MemoryStore) CreateBatch(batch model.Batch) error {
 	if _, exists := s.batches[batch.ID]; exists {
 		return ErrBatchExists
 	}
+	seen := make(map[string]struct{}, len(batch.BottleIDs))
 	for _, id := range batch.BottleIDs {
+		if _, duplicate := seen[id]; duplicate {
+			return ErrBottleExists
+		}
+		seen[id] = struct{}{}
 		if bottle, exists := s.bottles[id]; exists && bottle.Status != model.StatusHandedOver {
 			return ErrBottleExists
 		}
