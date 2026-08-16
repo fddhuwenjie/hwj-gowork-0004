@@ -200,6 +200,25 @@ func TestGetPendingSamples_RiverFilter(t *testing.T) {
 	}
 }
 
+func TestGetPendingSamples_ExcludesHandedOver(t *testing.T) {
+	now := time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC)
+	svc, _ := setupTestService(now)
+	createTestBatch(t, svc, "B001", "BTL001")
+	if _, err := svc.AssignBottle("BTL001", "张三"); err != nil {
+		t.Fatalf("AssignBottle failed: %v", err)
+	}
+	if _, err := svc.RegisterSample("BTL001", "长江", "李四", now.Add(time.Hour)); err != nil {
+		t.Fatalf("RegisterSample failed: %v", err)
+	}
+	if _, err := svc.HandoverBottle("BTL001", "李四", "王五", now.Add(2*time.Hour)); err != nil {
+		t.Fatalf("HandoverBottle failed: %v", err)
+	}
+
+	if pending := svc.GetPendingSamples("长江"); len(pending) != 0 {
+		t.Fatalf("handed-over sample still returned as pending: %+v", pending)
+	}
+}
+
 func TestCreateBatch_UsesClockAndCopiesBottleIDs(t *testing.T) {
 	now := time.Date(2024, 2, 1, 9, 30, 0, 0, time.UTC)
 	svc, memStore := setupTestService(now)
